@@ -1,0 +1,29 @@
+name: gerar-exe (experimental)
+
+# Gera um VozDublador.exe (sem precisar instalar Python). Rode manualmente em:
+# Actions > "gerar-exe (experimental)" > Run workflow. O .exe fica em "Artifacts".
+on:
+  workflow_dispatch:
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Dependências
+        run: |
+          pip install -r requirements.txt pyinstaller
+      - name: Empacotar
+        run: >
+          pyinstaller --noconfirm --onefile --windowed --name VozDublador
+          --icon assets/icon.ico --add-data "assets/icon.ico;assets"
+          --collect-all _sounddevice_data
+          --exclude-module matplotlib --exclude-module PIL
+          voz_dublador.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VozDublador-windows
+          path: dist/VozDublador.exe

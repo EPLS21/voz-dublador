@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.log
+build/
+dist/
+*.spec
+.venv/
+venv/
+tests/_cfg_test.json
+.DS_Store

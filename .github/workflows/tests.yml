@@ -1,0 +1,21 @@
+name: testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar dependências do motor de áudio
+        run: pip install numpy scipy
+      - name: Testes do motor de áudio (DSP)
+        run: python tests/test_dsp.py
+      - name: Teste de fumaça da interface (sem Tk e sem placa de som)
+        run: python tests/test_app_smoke.py
