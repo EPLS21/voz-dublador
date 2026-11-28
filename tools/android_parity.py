@@ -35,7 +35,9 @@ def main():
     os.makedirs(cls)
     subprocess.check_call(['javac', '-encoding', 'UTF-8', '-d', cls,
                            os.path.join(src, 'Dsp.java'), os.path.join(src, 'Presets.java'),
-                           os.path.join(ROOT, 'android', 'parity', 'ParityMain.java')])
+                           os.path.join(src, 'PcmProcessor.java'), os.path.join(src, 'Codec.java'),
+                           os.path.join(ROOT, 'android', 'parity', 'ParityMain.java'),
+                           os.path.join(ROOT, 'android', 'parity', 'PcmTest.java')])
     x, *_ = synth_voice(dur=6.0, sr=SR)
     n = (len(x) // CHUNK) * CHUNK
     x = x[:n]
@@ -58,9 +60,11 @@ def main():
         ok = rel_db <= TOL_DB
         bad += 0 if ok else 1
         print('%-34s erro %7.1f dB  max|dif| %.2e  %s' % (name, rel_db, np.max(np.abs(err)), 'OK' if ok else 'DIVERGE'))
-    shutil.rmtree(tmp, ignore_errors=True)
     print('RESULTADO:', 'tudo igual ao Python' if bad == 0 else '%d preset(s) divergem' % bad)
-    return 1 if bad else 0
+    print('--- ponte PCM do módulo (formatos, estéreo, Codec) ---')
+    pcm = subprocess.call(['java', '-cp', cls, 'com.vozdublador.app.PcmTest'])
+    shutil.rmtree(tmp, ignore_errors=True)
+    return 1 if (bad or pcm) else 0
 
 
 if __name__ == '__main__':

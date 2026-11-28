@@ -175,7 +175,7 @@ public class VoiceService extends Service {
                 for (int i = 0; i < Dsp.BLOCK; i++) x[i] = in[i] / 32768.0;
                 engine.process(x, 0, x, 0, Dsp.BLOCK);
                 for (int i = 0; i < Dsp.BLOCK; i++) {
-                    long s = Math.round(x[i] * 32767.0);
+                    long s = Math.round(x[i] * 32768.0);
                     out[i] = (short) Math.max(-32768, Math.min(32767, s));
                 }
 

@@ -110,7 +110,7 @@ Todo preset é só um ponto de partida: mexa nos controles e use **Salvar como�
 
 ## Desempenho
 
-Medido no ambiente de testes: a cadeia completa "Dublador Pro" usa cerca de **5 % de um núcleo** e, com **todos os efeitos ligados**, cerca de **13 %**. O motor em si não adiciona atraso (só a redução de ruído, ~5 ms, e o pitch, ~20 ms); a latência total depende do driver de áudio e aparece no rodapé do programa. Se ouvir estalos, mude **Latência** para *Equilibrada* ou *Segura*.
+Medido no ambiente de testes: a cadeia completa "Dublador Pro" usa cerca de **5 % de um núcleo** e, com **todos os efeitos ligados**, cerca de **13 %**. O motor em si não adiciona atraso (só a redução de ruído, ~5 ms, o pitch, ~20 ms, e ~5 ms quando o driver entrega blocos que não são múltiplos de 256 amostras); a latência total depende do driver de áudio e aparece no rodapé do programa. Se ouvir estalos, mude **Latência** para *Equilibrada* ou *Segura*.
 
 ## Android (APK)
 

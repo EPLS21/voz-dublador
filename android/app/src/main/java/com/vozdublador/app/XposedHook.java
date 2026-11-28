@@ -26,10 +26,8 @@ public class XposedHook implements IXposedHookLoadPackage {
     private static final String MODULE = "com.vozdublador.app";
 
     private static final class State {
-        Dsp.Engine eng;
-        int ch, enc;
+        PcmProcessor pcm;
         int stamp;
-        double[] mono = new double[0];
     }
 
     private static final Map<AudioRecord, State> STATES = Collections.synchronizedMap(new WeakHashMap<AudioRecord, State>());
@@ -135,96 +133,29 @@ public class XposedHook implements IXposedHookLoadPackage {
         State st = STATES.get(ar);
         if (st == null) {
             int sr = ar.getSampleRate();
-            if (sr < 8000) return;
+            int enc = ar.getAudioFormat();
+            if (sr < 8000 || (enc != AudioFormat.ENCODING_PCM_16BIT && enc != AudioFormat.ENCODING_PCM_FLOAT)) return;
             st = new State();
-            st.ch = Math.max(1, ar.getChannelCount());
-            st.enc = ar.getAudioFormat();
-            st.eng = new Dsp.Engine(sr, params);
+            st.pcm = new PcmProcessor(new Dsp.Engine(sr, params), ar.getChannelCount(), enc == AudioFormat.ENCODING_PCM_FLOAT);
             st.stamp = paramStamp;
             STATES.put(ar, st);
         }
         if (st.stamp != paramStamp) {
-            st.eng.setParams(params);
+            st.pcm.eng.setParams(params);
             st.stamp = paramStamp;
         }
         Object[] a = p.args;
         Object buf = a[0];
         if (buf instanceof short[]) {
-            processShorts((short[]) buf, (Integer) a[1], n, st);
+            if (!st.pcm.floatPcm) st.pcm.shorts((short[]) buf, (Integer) a[1], n);
         } else if (buf instanceof float[]) {
-            processFloats((float[]) buf, (Integer) a[1], n, st);
+            if (st.pcm.floatPcm) st.pcm.floats((float[]) buf, (Integer) a[1], n);
         } else if (buf instanceof byte[]) {
             ByteBuffer bb = ByteBuffer.wrap((byte[]) buf, (Integer) a[1], n).slice().order(ByteOrder.LITTLE_ENDIAN);
-            processBytes(bb, n, st);
+            st.pcm.bytes(bb, n);
         } else if (buf instanceof ByteBuffer) {
             ByteBuffer bb = ((ByteBuffer) buf).duplicate().order(ByteOrder.LITTLE_ENDIAN);
-            processBytes(bb, n, st);
-        }
-    }
-
-    private static double[] mono(State st, int frames) {
-        if (st.mono.length < frames) st.mono = new double[frames];
-        return st.mono;
-    }
-
-    private static void processShorts(short[] a, int off, int n, State st) {
-        int ch = st.ch;
-        int frames = n / ch;
-        double[] m = mono(st, frames);
-        for (int f = 0; f < frames; f++) {
-            double s = 0;
-            for (int c = 0; c < ch; c++) s += a[off + f * ch + c];
-            m[f] = s / ch / 32768.0;
-        }
-        st.eng.process(m, 0, m, 0, frames);
-        for (int f = 0; f < frames; f++) {
-            short v = (short) Math.max(-32768, Math.min(32767, Math.round(m[f] * 32767.0)));
-            for (int c = 0; c < ch; c++) a[off + f * ch + c] = v;
-        }
-    }
-
-    private static void processFloats(float[] a, int off, int n, State st) {
-        int ch = st.ch;
-        int frames = n / ch;
-        double[] m = mono(st, frames);
-        for (int f = 0; f < frames; f++) {
-            double s = 0;
-            for (int c = 0; c < ch; c++) s += a[off + f * ch + c];
-            m[f] = s / ch;
-        }
-        st.eng.process(m, 0, m, 0, frames);
-        for (int f = 0; f < frames; f++) {
-            float v = (float) Math.max(-1.0, Math.min(1.0, m[f]));
-            for (int c = 0; c < ch; c++) a[off + f * ch + c] = v;
-        }
-    }
-
-    /** Buffer em bytes (PCM 16 bits ou float), índice 0 = primeira amostra lida. */
-    private static void processBytes(ByteBuffer bb, int nBytes, State st) {
-        int ch = st.ch;
-        boolean flt = st.enc == AudioFormat.ENCODING_PCM_FLOAT;
-        if (!flt && st.enc != AudioFormat.ENCODING_PCM_16BIT) return;
-        int w = flt ? 4 : 2;
-        int frames = nBytes / (w * ch);
-        double[] m = mono(st, frames);
-        for (int f = 0; f < frames; f++) {
-            double s = 0;
-            for (int c = 0; c < ch; c++) {
-                int idx = (f * ch + c) * w;
-                s += flt ? bb.getFloat(idx) : bb.getShort(idx) / 32768.0;
-            }
-            m[f] = s / ch;
-        }
-        st.eng.process(m, 0, m, 0, frames);
-        for (int f = 0; f < frames; f++) {
-            for (int c = 0; c < ch; c++) {
-                int idx = (f * ch + c) * w;
-                if (flt) {
-                    bb.putFloat(idx, (float) Math.max(-1.0, Math.min(1.0, m[f])));
-                } else {
-                    bb.putShort(idx, (short) Math.max(-32768, Math.min(32767, Math.round(m[f] * 32767.0))));
-                }
-            }
+            st.pcm.bytes(bb, n);
         }
     }
 }

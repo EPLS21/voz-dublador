@@ -839,6 +839,7 @@ public final class Dsp {
         private final double[] blk = new double[BLOCK];
         private double[] inBuf = new double[BLOCK * 8], outBuf = new double[BLOCK * 8];
         private int inCount, outCount;
+        private boolean primed;
         private volatile double pkIn, pkOut;
         private boolean gateOpen = true;
 
@@ -927,6 +928,15 @@ public final class Dsp {
             if (pos > 0) {
                 System.arraycopy(inBuf, pos, inBuf, 0, inCount - pos);
                 inCount -= pos;
+            }
+            if (!primed && outCount < n) {
+                // blocos que não são múltiplos de BLOCK: reserva BLOCK-1 amostras de silêncio na frente,
+                // para a fila nunca mais ficar sem saída (igual ao dsp.py). Múltiplos de BLOCK: latência zero.
+                primed = true;
+                if (outCount + BLOCK - 1 > outBuf.length) outBuf = java.util.Arrays.copyOf(outBuf, outCount + BLOCK - 1 + BLOCK);
+                System.arraycopy(outBuf, 0, outBuf, BLOCK - 1, outCount);
+                java.util.Arrays.fill(outBuf, 0, BLOCK - 1, 0.0);
+                outCount += BLOCK - 1;
             }
             if (outCount >= n) {
                 System.arraycopy(outBuf, 0, out, outOff, n);

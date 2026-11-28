@@ -707,6 +707,7 @@ class VoiceEngine:
         self._g = {'in': 1.0, 'out': 1.0}
         self._inbuf = np.zeros(0)
         self._outbuf = np.zeros(0)
+        self._primed = False
         self._pk_in = 0.0
         self._pk_out = 0.0
         self._gate_open = True
@@ -778,6 +779,12 @@ class VoiceEngine:
             outs.append(self._process_block(blk))
         if outs:
             self._outbuf = np.concatenate([self._outbuf] + outs)
+        if not self._primed and len(self._outbuf) < n:
+            # Blocos que não são múltiplos de BLOCK: reserva BLOCK-1 amostras de silêncio na frente.
+            # Assim a fila nunca mais fica sem saída (senão entraria silêncio no meio da voz
+            # nas primeiras leituras). Latência fixa de ~5 ms; com múltiplos de BLOCK é zero.
+            self._outbuf = np.concatenate((np.zeros(BLOCK - 1), self._outbuf))
+            self._primed = True
         if len(self._outbuf) >= n:
             y = self._outbuf[:n]
             self._outbuf = self._outbuf[n:]

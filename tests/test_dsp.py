@@ -163,6 +163,21 @@ def test_denoiser():
     assert abs(v_chg) < 2.5
 
 
+def test_fifo_constant_delay_no_dropouts():
+    """Com blocos de tamanho qualquer a saída é a entrada só atrasada, sem buracos de silêncio."""
+    rng = np.random.default_rng(3)
+    x = rng.uniform(-0.5, 0.5, SR)
+    for chunk in (480, 441, 1000, 333, 128, 256, 512, 1024):
+        p = preset_params('Dublador Pro')
+        p['bypass'] = True
+        e = VoiceEngine(SR, p)
+        n = (len(x) // chunk) * chunk   # run() só preenche blocos inteiros
+        y = run(e, x, chunk)[:n]
+        d = 0 if chunk % BLOCK == 0 else BLOCK - 1   # múltiplos de BLOCK: sem atraso extra
+        assert np.array_equal(y[d:], x[:n - d]), 'chunk %d: saída não é a entrada atrasada de %d' % (chunk, d)
+    print('  fila: sem buracos; atraso 0 (múltiplos de %d) ou fixo de %d amostras' % (BLOCK, BLOCK - 1))
+
+
 def test_fifo_any_chunk_and_fuzz():
     x, *_ = synth_voice(3.0)
     for chunk in (480, 441, 1000, 256, 1024):
