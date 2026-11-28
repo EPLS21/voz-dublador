@@ -8,3 +8,8 @@ dist/
 venv/
 tests/_cfg_test.json
 .DS_Store
+android/.gradle/
+android/local.properties
+android/**/build/
+.idea/
+*.iml

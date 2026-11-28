@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sugestões de escopo para o LSPosed (você escolhe no gerenciador) -->
+    <string-array name="xposed_scope">
+        <item>com.vozdublador.app</item>
+        <item>com.discord</item>
+        <item>com.activision.callofduty.shooter</item>
+        <item>com.garena.game.codm</item>
+        <item>com.dts.freefireth</item>
+        <item>com.tencent.ig</item>
+        <item>com.whatsapp</item>
+        <item>org.telegram.messenger</item>
+    </string-array>
+</resources>

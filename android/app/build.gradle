@@ -1,0 +1,51 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.vozdublador.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.vozdublador.app'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    // Chave pública de propósito (app de uso pessoal, instalado por APK): mantém a mesma
+    // assinatura em todo build, então dá para atualizar por cima sem desinstalar.
+    signingConfigs {
+        voz {
+            storeFile file('voz-dublador.jks')
+            storePassword 'vozdublador'
+            keyAlias 'vozdublador'
+            keyPassword 'vozdublador'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.voz
+        }
+        debug {
+            signingConfig signingConfigs.voz
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    compileOnly project(':xposedapi')
+}

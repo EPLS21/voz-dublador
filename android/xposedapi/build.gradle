@@ -1,0 +1,15 @@
+plugins {
+    id 'com.android.library'
+}
+
+// Só as ASSINATURAS da API do Xposed/LSPosed, para compilar o módulo.
+// O app usa "compileOnly": nada daqui vai para o APK (as classes reais vêm do LSPosed em tempo de execução).
+android {
+    namespace 'de.robv.android.xposed.stub'
+    compileSdk 34
+    defaultConfig { minSdk 26 }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

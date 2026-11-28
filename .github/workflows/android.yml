@@ -1,0 +1,81 @@
+name: android
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'dsp.py'
+      - 'presets.py'
+      - 'tools/gen_android_presets.py'
+      - 'tools/android_parity.py'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy scipy
+
+      - name: Presets do Java iguais aos do Python
+        run: |
+          python tools/gen_android_presets.py
+          git diff --exit-code -- android/app/src/main/java/com/vozdublador/app/Presets.java
+
+      - name: Motor Java igual ao motor Python (paridade)
+        run: python tools/android_parity.py
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Compilar o APK
+        working-directory: android
+        run: ./gradlew --no-daemon --stacktrace assembleRelease
+
+      - name: Conferir o APK
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          ls -l "$APK"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "$APK"
+          unzip -l "$APK" | grep -E "classes.dex|assets/xposed_init|AndroidManifest.xml"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VozDublador-android
+          path: android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Publicar o APK no repositório
+        if: github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p releases
+          cp android/app/build/outputs/apk/release/app-release.apk releases/VozDublador-android.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add releases/VozDublador-android.apk
+          if git diff --cached --quiet; then
+            echo "APK sem mudanças"
+          else
+            git commit -m "APK Android (build ${GITHUB_RUN_NUMBER}) [skip ci]"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
